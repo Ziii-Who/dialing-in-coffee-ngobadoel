@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Ngobadoel — Dialing-In Sheet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --scroll-p: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f6f3ee;
+      color: #1c1917;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* Scroll craft khas: parallax halus pada foto bar & geser indikator rasio */
+    .hero-photo {
+      transform: translateY(calc(var(--scroll-p) * 34px)) scale(calc(1.03 + var(--scroll-p) * 0.04));
+      will-change: transform;
+    }
+
+    .gauge-needle {
+      transform: translateX(calc(var(--ratio-pos, 0.5) * 100%));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .scroll-track-fill {
+      transform: scaleX(var(--scroll-p));
+      transform-origin: left center;
+      will-change: transform;
+    }
+
+    /* Efek pop-up halus saat di-scroll */
+    .scroll-popup {
+      opacity: 0;
+      transform: translateY(20px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .scroll-popup.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-photo {
+        transform: none;
+      }
+      .scroll-popup,
+      .scroll-popup.is-visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+
+    /* Tampilan struk thermal 58mm */
+    .receipt-paper {
+      width: 58mm;
+      font-family: 'Courier New', Courier, monospace;
+      color: #000;
+      background: #fff;
+    }
+
+    @media print {
+      @page {
+        size: 58mm auto;
+        margin: 0;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 58mm;
+        padding: 2mm 3mm;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="pb-14">
+
+  <!-- Top Progress & Ratio Craft Bar -->
+  <div class="sticky top-0 z-30 bg-stone-950/90 backdrop-blur-md text-white border-b border-stone-800">
+    <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="sticker.jpeg" alt="Stiker Coffee Ngobadoel"
+          class="w-8 h-8 rounded-full object-cover border border-amber-400/60 shrink-0" />
+        <div class="truncate">
+          <span class="text-xs font-bold tracking-wider uppercase block truncate">Coffee Ngobadoel</span>
+          <span class="text-[11px] text-stone-400 block truncate">Dialing-In &amp; 58mm Ticket</span>
+        </div>
+      </div>
+
+      <!-- Indikator Ratio Craft -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="text-right">
+          <div id="craft-ratio-label" class="text-xs font-mono font-bold text-amber-400">RATIO -</div>
+          <div id="craft-profile-tag" class="text-[10px] uppercase tracking-wider text-stone-400">ESPRESSO</div>
+        </div>
+        <div class="w-16 h-2 rounded-full bg-stone-800 overflow-hidden relative border border-stone-700">
+          <div id="gauge-dot" class="gauge-needle w-3 h-full rounded-full bg-amber-400"></div>
+        </div>
+        <span id="live-clock" class="hidden sm:inline-block text-xs font-mono text-stone-300 bg-stone-900 px-2 py-1 rounded"></span>
+      </div>
+    </div>
+    <!-- Garis progres scroll halus -->
+    <div class="h-[2px] w-full bg-stone-900">
+      <div class="scroll-track-fill h-full w-full bg-amber-400"></div>
+    </div>
+  </div>
+
+  <!-- Hero Landing Sederhana & Elegan -->
+  <header class="relative overflow-hidden bg-stone-950 text-white border-b border-stone-200">
+    <img src="tampak depan.jpeg" alt="Tampak Depan Coffee Ngobadoel"
+      class="hero-photo absolute inset-0 w-full h-full object-cover opacity-55" />
+    <div class="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/70 to-stone-950/95"></div>
+
+    <div class="relative max-w-3xl mx-auto px-4 py-9 sm:py-11">
+      <div class="flex items-center gap-4">
+        <img src="sticker.jpeg" alt="Karakter Coffee Ngobadoel"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-300/80 shadow-lg shrink-0" />
+        <div>
+          <p class="text-xs uppercase tracking-[0.18em] text-amber-300 font-semibold mb-1">
+            -kopinya nyanyi- • Bar Sheet
+          </p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+            COFFEE NGOBADOEL
+          </h1>
+          <p class="text-sm text-stone-200 mt-1">
+            Catat dialing-in tiap opening atau ganti shift, lalu cetak tiket resep ke printer kasir.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <a href="#form-identitas"
+          class="inline-flex items-center justify-center bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition">
+          Mulai Dialing-In
+        </a>
+        <a href="#cetak-struk"
+          class="inline-flex items-center justify-center bg-white/10 hover:bg-white/15 text-white font-medium text-sm px-4 py-2.5 rounded-xl border border-white/15 transition">
+          Ke Struk 58mm
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- 1. Identitas Sesi & Bar -->
+    <section id="form-identitas" class="scroll-popup bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-stone-200/90 space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-stone-900">1. Identitas Sesi &amp; Alat</h2>
+          <p class="text-xs text-stone-500">Isi detail beans, shift, dan alat sebelum mulai shot.</p>
+        </div>
+        <button type="button" onclick="resetAll()"
+          class="text-xs font-semibold text-stone-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition">
+          Reset
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Coffee / Roaster</label>
+          <input type="text" id="beans" placeholder="House Blend 70:30" oninput="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+        </div>
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Date / Roast Date</label>
+          <input type="text" id="roastDate" placeholder="28/11/26 • Roast 15/11" oninput="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+        </div>
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Shift</label>
+          <select id="shift" onchange="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 bg-white focus:outline-none focus:border-stone-900">
+            <option value="OPENING">Opening</option>
+            <option value="MIDDLE">Middle</option>
+            <option value="CLOSING">Closing</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Grinder / Setting</label>
+          <input type="text" id="grinder" placeholder="Grinder A / 2.5" oninput="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+        </div>
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Machine / Basket</label>
+          <input type="text" id="machine" placeholder="Espresso / 18g Basket" oninput="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+        </div>
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Barista</label>
+          <input type="text" id="barista" placeholder="Nama barista" oninput="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Pop-up Catatan Singkat Saat Scroll -->
+    <div class="scroll-popup bg-amber-50 border border-amber-200/80 text-stone-800 px-4 py-3 rounded-2xl flex items-center gap-3 shadow-xs">
+      <img src="sticker.jpeg" alt="Sticker Ngobadoel" class="w-9 h-9 rounded-xl object-cover border border-amber-300 shrink-0" />
+      <p class="text-xs sm:text-[13px] leading-snug">
+        <span class="font-bold text-stone-900">Catatan Bar:</span> Ubah satu hal tiap shot—geser grind pelan, cek rasa, baru kunci angka yang paling pas.
+      </p>
+    </div>
+
+    <!-- 2. Shot Log 1 - 6 -->
+    <section class="scroll-popup bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-stone-200/90 space-y-4">
+      <div class="border-b border-stone-100 pb-3">
+        <h2 class="text-base font-bold text-stone-900">2. Log Percobaan Shot (1–6)</h2>
+        <p class="text-xs text-stone-500">Catat progres ekstraksi, lalu tekan <b>Pakai</b> pada shot yang rasanya paling pas.</p>
+      </div>
+
+      <div class="overflow-x-auto -mx-1 px-1">
+        <table class="w-full text-left border-collapse text-sm min-w-[620px]">
+          <thead>
+            <tr class="bg-stone-100 text-stone-700 text-xs uppercase tracking-wider border-b border-stone-200">
+              <th class="py-2.5 px-2 w-12 text-center">Shot</th>
+              <th class="py-2.5 px-1.5 w-20">Dose (g)</th>
+              <th class="py-2.5 px-1.5 w-20">Yield (g)</th>
+              <th class="py-2.5 px-1.5 w-20">Time (s)</th>
+              <th class="py-2.5 px-1.5 w-24">Grind</th>
+              <th class="py-2.5 px-1.5">Taste &amp; Next Change</th>
+              <th class="py-2.5 px-2 w-20 text-center">Pilih</th>
+            </tr>
+          </thead>
+          <tbody id="shot-tbody" class="divide-y divide-stone-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Preferred Recipe & Cetak Struk 58mm -->
+    <section id="cetak-struk" class="scroll-popup grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+
+      <div class="md:col-span-7 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-stone-200/90 space-y-4">
+        <div class="border-b border-stone-100 pb-3">
+          <h2 class="text-base font-bold text-stone-900">3. Preferred Recipe</h2>
+          <p class="text-xs text-stone-500">Ubah satu variabel saja. Biarkan rasa memimpin, lalu simpan angkanya.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Profil Shot</label>
+            <select id="profil" onchange="syncPreview()"
+              class="w-full text-[15px] rounded-xl border border-stone-300 px-3 py-2.5 bg-white focus:outline-none focus:border-stone-900">
+              <option value="ESPRESSO">Espresso</option>
+              <option value="RISTRETTO">Ristretto</option>
+              <option value="DOPPIO">Doppio</option>
+              <option value="LUNGO">Lungo</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Grind Final</label>
+            <input type="text" id="pGrind" placeholder="2.5" oninput="syncPreview()"
+              class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Dose (g)</label>
+            <input type="number" step="0.1" id="pDose" placeholder="18.0" oninput="syncPreview()"
+              class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Yield (g)</label>
+            <input type="number" step="0.1" id="pYield" placeholder="36.0" oninput="syncPreview()"
+              class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Time (s)</label>
+            <input type="number" id="pTime" placeholder="28" oninput="syncPreview()"
+              class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Ratio</label>
+            <input type="text" id="pRatioDisplay" readonly value="-"
+              class="w-full text-[15px] rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono font-bold text-stone-800" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Flavor Notes</label>
+          <textarea id="pNotes" rows="2" placeholder="Dark choco, caramel, body pas..." oninput="syncPreview()"
+            class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900"></textarea>
+        </div>
+
+        <div class="pt-1 space-y-2.5">
+          <button type="button" onclick="printViaRawBT()"
+            class="w-full bg-stone-950 hover:bg-stone-800 active:scale-[0.99] text-white font-semibold text-[15px] py-3.5 rounded-xl transition shadow-sm">
+            Cetak via Bluetooth (RawBT)
+          </button>
+          <button type="button" onclick="window.print()"
+            class="w-full bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold text-sm py-3 rounded-xl transition">
+            Print Browser / Sistem (58mm)
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Preview Struk 58mm -->
+      <div class="scroll-popup md:col-span-5 flex flex-col items-center">
+        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2.5">
+          Preview Struk Thermal (58mm)
+        </span>
+        <div id="print-area" class="receipt-paper p-3.5 rounded-lg shadow border border-stone-300 text-[11px] leading-snug">
+          <div class="text-center border-b border-dashed border-black pb-1.5 mb-1.5">
+            <div class="font-bold text-xs tracking-wider">COFFEE NGOBADOEL</div>
+            <div class="text-[10px]">-KOPINYA NYANYI-</div>
+            <div id="r-datetime" class="text-[10px] mt-0.5"></div>
+          </div>
+
+          <div class="space-y-0.5 border-b border-dashed border-black pb-1.5 mb-1.5">
+            <div class="flex justify-between"><span>SHIFT</span><span id="r-shift" class="font-bold">OPENING</span></div>
+            <div class="flex justify-between"><span>BARISTA</span><span id="r-barista">-</span></div>
+            <div class="flex justify-between"><span>BEANS</span><span id="r-beans" class="font-bold">-</span></div>
+            <div class="flex justify-between"><span>PROFIL</span><span id="r-profil" class="font-bold">ESPRESSO</span></div>
+            <div class="flex justify-between"><span>GRINDER</span><span id="r-grinder">-</span></div>
+          </div>
+
+          <div class="space-y-0.5 border-b border-dashed border-black pb-1.5 mb-1.5">
+            <div class="flex justify-between"><span>GRIND</span><span id="r-grind" class="font-bold">-</span></div>
+            <div class="flex justify-between"><span>DOSE</span><span id="r-dose">- g</span></div>
+            <div class="flex justify-between"><span>YIELD</span><span id="r-yield">- g</span></div>
+            <div class="flex justify-between"><span>RATIO</span><span id="r-ratio" class="font-bold">-</span></div>
+            <div class="flex justify-between"><span>TIME</span><span id="r-time">- s</span></div>
+          </div>
+
+          <div class="mb-2">
+            <div class="font-bold text-[10px]">FLAVOR / NOTES:</div>
+            <div id="r-notes" class="whitespace-pre-wrap break-words mt-0.5">-</div>
+          </div>
+
+          <div class="text-center border-t border-dashed border-black pt-1.5 text-[10px] font-bold">
+            [ ACTIVE BAR RECIPE ]<br/>
+            <span class="font-normal">Keep your next brew in Coffee Book.</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    const tbody = document.getElementById('shot-tbody');
+    for (let i = 1; i <= 6; i++) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="py-2 px-2 text-center font-bold text-stone-700">${i}</td>
+        <td class="py-2 px-1"><input type="number" step="0.1" id="s${i}-dose" placeholder="18.0" class="w-full border border-stone-300 rounded-lg px-2 py-1.5 text-sm" /></td>
+        <td class="py-2 px-1"><input type="number" step="0.1" id="s${i}-yield" placeholder="36.0" class="w-full border border-stone-300 rounded-lg px-2 py-1.5 text-sm" /></td>
+        <td class="py-2 px-1"><input type="number" id="s${i}-time" placeholder="28" class="w-full border border-stone-300 rounded-lg px-2 py-1.5 text-sm" /></td>
+        <td class="py-2 px-1"><input type="text" id="s${i}-grind" placeholder="2.5" class="w-full border border-stone-300 rounded-lg px-2 py-1.5 text-sm" /></td>
+        <td class="py-2 px-1"><input type="text" id="s${i}-taste" placeholder="Rasa & ubah apa..." class="w-full border border-stone-300 rounded-lg px-2 py-1.5 text-sm" /></td>
+        <td class="py-2 px-1 text-center">
+          <button type="button" onclick="applyShot(${i})"
+            class="bg-stone-900 hover:bg-amber-600 hover:text-stone-950 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+            Pakai
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function applyShot(num) {
+      const dose = document.getElementById(`s${num}-dose`).value;
+      const yieldVal = document.getElementById(`s${num}-yield`).value;
+      const time = document.getElementById(`s${num}-time`).value;
+      const grind = document.getElementById(`s${num}-grind`).value;
+      const taste = document.getElementById(`s${num}-taste`).value;
+
+      if (dose) document.getElementById('pDose').value = dose;
+      if (yieldVal) document.getElementById('pYield').value = yieldVal;
+      if (time) document.getElementById('pTime').value = time;
+      if (grind) document.getElementById('pGrind').value = grind;
+      if (taste) document.getElementById('pNotes').value = taste;
+
+      syncPreview();
+      document.getElementById('cetak-struk').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function getFormattedDateTime() {
+      const now = new Date();
+      const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit' });
+      const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      return `${tgl} ${jam}`;
+    }
+
+    function updateClock() {
+      const dt = getFormattedDateTime();
+      const clockEl = document.getElementById('live-clock');
+      if (clockEl) clockEl.textContent = dt;
+      document.getElementById('r-datetime').textContent = dt;
+    }
+
+    function calcRatioValue(dose, yieldVal) {
+      const d = parseFloat(dose);
+      const y = parseFloat(yieldVal);
+      if (!d || !y || d <= 0) return null;
+      return y / d;
+    }
+
+    function syncPreview() {
+      const shift = document.getElementById('shift').value;
+      const barista = (document.getElementById('barista').value.trim() || '-').toUpperCase();
+      const beans = (document.getElementById('beans').value.trim() || '-').toUpperCase();
+      const grinder = (document.getElementById('grinder').value.trim() || '-').toUpperCase();
+      const profil = document.getElementById('profil').value;
+
+      const grind = document.getElementById('pGrind').value.trim() || '-';
+      const dose = document.getElementById('pDose').value.trim();
+      const yieldVal = document.getElementById('pYield').value.trim();
+      const time = document.getElementById('pTime').value.trim();
+      const ratioNum = calcRatioValue(dose, yieldVal);
+      const ratioText = ratioNum ? `1 : ${ratioNum.toFixed(1)}` : '-';
+      const notes = document.getElementById('pNotes').value.trim() || '-';
+
+      document.getElementById('pRatioDisplay').value = ratioText;
+      document.getElementById('craft-ratio-label').textContent = ratioNum ? `1:${ratioNum.toFixed(1)}` : 'RATIO -';
+      document.getElementById('craft-profile-tag').textContent = profil;
+
+      const needle = document.getElementById('gauge-dot');
+      if (ratioNum) {
+        const clamped = Math.max(1.0, Math.min(3.5, ratioNum));
+        needle.style.setProperty('--ratio-pos', '0px');
+        needle.style.transform = `translateX(${Math.round(((clamped - 1.0) / 2.5) * 48)}px)`;
+      } else {
+        needle.style.transform = 'translateX(20px)';
+      }
+
+      document.getElementById('r-shift').textContent = shift;
+      document.getElementById('r-barista').textContent = barista;
+      document.getElementById('r-beans').textContent = beans;
+      document.getElementById('r-profil').textContent = profil;
+      document.getElementById('r-grinder').textContent = grinder;
+      document.getElementById('r-grind').textContent = grind;
+      document.getElementById('r-dose').textContent = dose ? `${dose} g` : '- g';
+      document.getElementById('r-yield').textContent = yieldVal ? `${yieldVal} g` : '- g';
+      document.getElementById('r-ratio').textContent = ratioText;
+      document.getElementById('r-time').textContent = time ? `${time} s` : '- s';
+      document.getElementById('r-notes').textContent = notes;
+    }
+
+    function padLine(left, right, width = 32) {
+      const l = String(left);
+      const r = String(right);
+      const spaces = Math.max(1, width - l.length - r.length);
+      return l + ' '.repeat(spaces) + r;
+    }
+
+    function printViaRawBT() {
+      const dt = getFormattedDateTime();
+      const shift = document.getElementById('shift').value;
+      const barista = (document.getElementById('barista').value.trim() || '-').toUpperCase();
+      const beans = (document.getElementById('beans').value.trim() || '-').toUpperCase();
+      const grinder = (document.getElementById('grinder').value.trim() || '-').toUpperCase();
+      const profil = document.getElementById('profil').value;
+      const grind = document.getElementById('pGrind').value.trim() || '-';
+      const dose = document.getElementById('pDose').value.trim();
+      const yieldVal = document.getElementById('pYield').value.trim();
+      const ratioNum = calcRatioValue(dose, yieldVal);
+      const ratioText = ratioNum ? `1 : ${ratioNum.toFixed(1)}` : '-';
+      const time = document.getElementById('pTime').value.trim();
+      const notes = document.getElementById('pNotes').value.trim() || '-';
+
+      const line = '--------------------------------';
+      const receiptText = [
+        '       COFFEE NGOBADOEL',
+        '       -KOPINYA NYANYI-',
+        `          ${dt}`,
+        line,
+        padLine('SHIFT', shift),
+        padLine('BARISTA', barista),
+        padLine('BEANS', beans),
+        padLine('PROFIL', profil),
+        padLine('GRINDER', grinder),
+        line,
+        padLine('GRIND', grind),
+        padLine('DOSE', dose ? `${dose} g` : '-'),
+        padLine('YIELD', yieldVal ? `${yieldVal} g` : '-'),
+        padLine('RATIO', ratioText),
+        padLine('TIME', time ? `${time} s` : '-'),
+        line,
+        'FLAVOR / NOTES:',
+        notes,
+        line,
+        '     [ ACTIVE BAR RECIPE ]',
+        'Keep your next brew in Coffee Book.',
+        '\n\n\n'
+      ].join('\n');
+
+      const base64Data = btoa(unescape(encodeURIComponent(receiptText)));
+      window.location.href = `rawbt:base64,${base64Data}`;
+    }
+
+    function resetAll() {
+      document.querySelectorAll('input, textarea').forEach(el => {
+        if (!el.readOnly) el.value = '';
+      });
+      syncPreview();
+    }
+
+    // Scroll craft + pop-up observer
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      document.documentElement.style.setProperty('--scroll-p', progress.toFixed(4));
+    }, { passive: true });
+
+    const popupObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          popupObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -20px 0px' });
+
+    document.querySelectorAll('.scroll-popup').forEach((el) => {
+      popupObserver.observe(el);
+    });
+
+    setInterval(updateClock, 1000);
+    updateClock();
+    syncPreview();
+  </script>
+</body>
+</html>

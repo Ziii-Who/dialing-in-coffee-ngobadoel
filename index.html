@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coffee Ngobadoel — Dialing-In Sheet</title>
+  <title>Coffee Ngobadoel — Dialing-In &amp; Monthly Log</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style id="dynamic-page-style">
+    @page {
+      size: 58mm auto;
+      margin: 0;
+    }
+  </style>
   <style>
     :root {
       --scroll-p: 0;
@@ -26,7 +32,6 @@
     }
 
     .gauge-needle {
-      transform: translateX(calc(var(--ratio-pos, 0.5) * 100%));
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -51,11 +56,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .hero-photo {
-        transform: none;
-      }
-      .scroll-popup,
-      .scroll-popup.is-visible {
+      .hero-photo { transform: none; }
+      .scroll-popup, .scroll-popup.is-visible {
         opacity: 1;
         transform: none;
         transition: none;
@@ -70,18 +72,16 @@
       background: #fff;
     }
 
+    /* Mode cetak default: Struk Thermal 58mm */
     @media print {
-      @page {
-        size: 58mm auto;
-        margin: 0;
-      }
-      body * {
+      body:not(.print-monthly) * {
         visibility: hidden;
       }
-      #print-area, #print-area * {
+      body:not(.print-monthly) #print-area,
+      body:not(.print-monthly) #print-area * {
         visibility: visible;
       }
-      #print-area {
+      body:not(.print-monthly) #print-area {
         position: absolute;
         left: 0;
         top: 0;
@@ -90,10 +90,33 @@
         box-shadow: none !important;
         border: none !important;
       }
+
+      /* Mode cetak rekap bulanan A4 */
+      body.print-monthly * {
+        visibility: hidden;
+      }
+      body.print-monthly #monthly-print-area,
+      body.print-monthly #monthly-print-area * {
+        visibility: visible;
+      }
+      body.print-monthly #monthly-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      body.print-monthly .no-print-monthly {
+        display: none !important;
+      }
     }
   </style>
 </head>
-<body class="pb-14">
+<body class="pb-16">
 
   <!-- Top Progress & Ratio Craft Bar -->
   <div class="sticky top-0 z-30 bg-stone-950/90 backdrop-blur-md text-white border-b border-stone-800">
@@ -103,7 +126,7 @@
           class="w-8 h-8 rounded-full object-cover border border-amber-400/60 shrink-0" />
         <div class="truncate">
           <span class="text-xs font-bold tracking-wider uppercase block truncate">Coffee Ngobadoel</span>
-          <span class="text-[11px] text-stone-400 block truncate">Dialing-In &amp; 58mm Ticket</span>
+          <span id="sync-badge" class="text-[11px] text-amber-300/90 block truncate">Menghubungkan Sheets...</span>
         </div>
       </div>
 
@@ -119,7 +142,6 @@
         <span id="live-clock" class="hidden sm:inline-block text-xs font-mono text-stone-300 bg-stone-900 px-2 py-1 rounded"></span>
       </div>
     </div>
-    <!-- Garis progres scroll halus -->
     <div class="h-[2px] w-full bg-stone-900">
       <div class="scroll-track-fill h-full w-full bg-amber-400"></div>
     </div>
@@ -137,25 +159,29 @@
           class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-300/80 shadow-lg shrink-0" />
         <div>
           <p class="text-xs uppercase tracking-[0.18em] text-amber-300 font-semibold mb-1">
-            -kopinya nyanyi- • Bar Sheet
+            -kopinya nyanyi- • Bar Sheet &amp; Monthly Log
           </p>
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
             COFFEE NGOBADOEL
           </h1>
           <p class="text-sm text-stone-200 mt-1">
-            Catat dialing-in tiap opening atau ganti shift, lalu cetak tiket resep ke printer kasir.
+            Catat dialing-in harian, cetak struk 58mm ke printer kasir, dan rekap riwayat per bulan di Google Sheets.
           </p>
         </div>
       </div>
 
-      <div class="mt-6 flex flex-wrap items-center gap-3">
+      <div class="mt-6 flex flex-wrap items-center gap-2.5">
         <a href="#form-identitas"
           class="inline-flex items-center justify-center bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition">
           Mulai Dialing-In
         </a>
         <a href="#cetak-struk"
           class="inline-flex items-center justify-center bg-white/10 hover:bg-white/15 text-white font-medium text-sm px-4 py-2.5 rounded-xl border border-white/15 transition">
-          Ke Struk 58mm
+          Struk 58mm
+        </a>
+        <a href="#riwayat-bulanan"
+          class="inline-flex items-center justify-center bg-white/10 hover:bg-white/15 text-white font-medium text-sm px-4 py-2.5 rounded-xl border border-white/15 transition">
+          Riwayat Bulanan
         </a>
       </div>
     </div>
@@ -183,8 +209,8 @@
             class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
         </div>
         <div>
-          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Date / Roast Date</label>
-          <input type="text" id="roastDate" placeholder="28/11/26 • Roast 15/11" oninput="syncPreview()"
+          <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Roast Date</label>
+          <input type="text" id="roastDate" placeholder="25/11/2026" oninput="syncPreview()"
             class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
         </div>
         <div>
@@ -201,7 +227,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div>
           <label class="block text-[13px] font-semibold text-stone-700 mb-1.5">Grinder / Setting</label>
-          <input type="text" id="grinder" placeholder="Grinder A / 2.5" oninput="syncPreview()"
+          <input type="text" id="grinder" placeholder="Grinder A" oninput="syncPreview()"
             class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900" />
         </div>
         <div>
@@ -217,11 +243,11 @@
       </div>
     </section>
 
-    <!-- Pop-up Catatan Singkat Saat Scroll -->
+    <!-- Pop-up Catatan Bar -->
     <div class="scroll-popup bg-amber-50 border border-amber-200/80 text-stone-800 px-4 py-3 rounded-2xl flex items-center gap-3 shadow-xs">
       <img src="sticker.jpeg" alt="Sticker Ngobadoel" class="w-9 h-9 rounded-xl object-cover border border-amber-300 shrink-0" />
       <p class="text-xs sm:text-[13px] leading-snug">
-        <span class="font-bold text-stone-900">Catatan Bar:</span> Ubah satu hal tiap shot—geser grind pelan, cek rasa, baru kunci angka yang paling pas.
+        <span class="font-bold text-stone-900">Catatan Bar:</span> Ubah satu hal tiap shot—geser grind pelan, cek rasa, lalu simpan ke Google Sheets &amp; cetak struknya.
       </p>
     </div>
 
@@ -255,8 +281,8 @@
 
       <div class="md:col-span-7 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-stone-200/90 space-y-4">
         <div class="border-b border-stone-100 pb-3">
-          <h2 class="text-base font-bold text-stone-900">3. Preferred Recipe</h2>
-          <p class="text-xs text-stone-500">Ubah satu variabel saja. Biarkan rasa memimpin, lalu simpan angkanya.</p>
+          <h2 class="text-base font-bold text-stone-900">3. Preferred Recipe &amp; Simpan</h2>
+          <p class="text-xs text-stone-500">Simpan resep final ke Google Sheets sekaligus cetak struk thermal 58mm.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3.5">
@@ -303,15 +329,24 @@
             class="w-full text-[15px] rounded-xl border border-stone-300 px-3.5 py-2.5 focus:outline-none focus:border-stone-900"></textarea>
         </div>
 
+        <!-- Status Toast -->
+        <div id="save-toast" class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl"></div>
+
         <div class="pt-1 space-y-2.5">
-          <button type="button" onclick="printViaRawBT()"
+          <button type="button" id="btn-save-print" onclick="saveAndPrintRawBT()"
             class="w-full bg-stone-950 hover:bg-stone-800 active:scale-[0.99] text-white font-semibold text-[15px] py-3.5 rounded-xl transition shadow-sm">
-            Cetak via Bluetooth (RawBT)
+            Simpan ke Sheet &amp; Cetak Bluetooth (RawBT)
           </button>
-          <button type="button" onclick="window.print()"
-            class="w-full bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold text-sm py-3 rounded-xl transition">
-            Print Browser / Sistem (58mm)
-          </button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="saveToSheetOnly()"
+              class="w-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-xs sm:text-sm py-3 rounded-xl transition">
+              Simpan ke Sheet Saja
+            </button>
+            <button type="button" onclick="printTicket58mm()"
+              class="w-full bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold text-xs sm:text-sm py-3 rounded-xl transition">
+              Print Struk (Browser)
+            </button>
+          </div>
         </div>
       </div>
 
@@ -357,9 +392,152 @@
 
     </section>
 
+    <!-- 4. Riwayat Dialing-In Bulanan (Google Sheets) -->
+    <section id="riwayat-bulanan" class="scroll-popup bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-stone-200/90 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-stone-900">4. Riwayat Dialing-In Bulanan</h2>
+          <p class="text-xs text-stone-500">Lihat, cetak ulang struk 58mm, atau cetak laporan rekap per bulan dari Google Sheets.</p>
+        </div>
+        <button type="button" onclick="toggleConfig()"
+          class="text-xs font-semibold text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-lg transition">
+          URL Apps Script
+        </button>
+      </div>
+
+      <!-- Panel Konfigurasi URL Apps Script -->
+      <div id="config-box" class="hidden bg-stone-50 border border-stone-200 p-3.5 rounded-xl space-y-2.5">
+        <label class="block text-xs font-bold text-stone-700">Google Apps Script Web App URL (/exec)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+            class="flex-1 text-xs rounded-lg border border-stone-300 px-3 py-2 bg-white focus:outline-none focus:border-stone-900" />
+          <button type="button" onclick="saveScriptUrl()"
+            class="bg-stone-900 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-stone-800">
+            Simpan URL
+          </button>
+        </div>
+        <p class="text-[11px] text-stone-500">Sudah tertanam otomatis untuk Coffee Ngobadoel. Ubah hanya jika membuat deployment Apps Script baru.</p>
+      </div>
+
+      <!-- Filter Bulan & Tombol Cetak Rekap -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-4">
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Pilih Bulan</label>
+          <input type="month" id="filterMonth" onchange="renderHistory()"
+            class="w-full text-sm rounded-xl border border-stone-300 px-3 py-2 bg-white focus:outline-none focus:border-stone-900" />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Filter Shift</label>
+          <select id="filterShift" onchange="renderHistory()"
+            class="w-full text-sm rounded-xl border border-stone-300 px-3 py-2 bg-white focus:outline-none focus:border-stone-900">
+            <option value="ALL">Semua Shift</option>
+            <option value="OPENING">Opening</option>
+            <option value="MIDDLE">Middle</option>
+            <option value="CLOSING">Closing</option>
+          </select>
+        </div>
+        <div class="sm:col-span-5 flex gap-2">
+          <button type="button" onclick="fetchHistoryFromSheet()"
+            class="flex-1 bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition">
+            Refresh Sheet
+          </button>
+          <button type="button" onclick="printMonthlyReport()"
+            class="flex-1 bg-stone-950 hover:bg-stone-800 text-white font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition">
+            Cetak Rekap Bulan
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Rekap Bulanan -->
+      <div id="monthly-print-area" class="space-y-3 pt-1">
+        <!-- Kop Resmi Khusus Cetak Laporan Bulanan -->
+        <div class="hidden print:block border-b-2 border-black pb-2 mb-3">
+          <div class="flex justify-between items-end">
+            <div>
+              <h3 class="text-lg font-bold tracking-wide">COFFEE NGOBADOEL</h3>
+              <p class="text-xs italic">-kopinya nyanyi- • Jl. Pondok Cilegon Indah, Cilegon</p>
+            </div>
+            <div class="text-right text-xs">
+              <div class="font-bold">LAPORAN REKAP KALIBRASI ESPRESSO (DIALING-IN)</div>
+              <div>Periode Bulan: <span id="print-month-label" class="font-bold"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-stone-600">
+          <span id="history-summary">Memuat data riwayat...</span>
+          <span id="history-month-badge" class="font-mono font-bold text-stone-800"></span>
+        </div>
+
+        <!-- Tampilan Kartu Mobile-Friendly -->
+        <div id="history-cards" class="space-y-2.5 md:hidden no-print-monthly"></div>
+
+        <!-- Tampilan Tabel Desktop / Tablet / Cetak Laporan Bulanan -->
+        <div class="hidden md:block print:block overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs border border-stone-300">
+            <thead>
+              <tr class="bg-stone-100 text-stone-800 border-b border-stone-300">
+                <th class="py-2 px-2 border border-stone-300">Waktu</th>
+                <th class="py-2 px-2 border border-stone-300">Shift / Barista</th>
+                <th class="py-2 px-2 border border-stone-300">Beans &amp; Profil</th>
+                <th class="py-2 px-2 border border-stone-300 text-center">Grind</th>
+                <th class="py-2 px-2 border border-stone-300 text-center">Dose/Yield</th>
+                <th class="py-2 px-2 border border-stone-300 text-center">Ratio / Time</th>
+                <th class="py-2 px-2 border border-stone-300">Notes</th>
+                <th class="py-2 px-2 border border-stone-300 text-center no-print-monthly">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Kolom Tanda Tangan Khusus Print Laporan Bulanan -->
+        <div class="hidden print:grid grid-cols-2 gap-8 pt-8 text-xs text-center">
+          <div>
+            <div>Mengetahui,</div>
+            <div>Manajer Coffee Ngobadoel</div>
+            <div class="mt-14 font-bold underline">Muhammad Satria Nurd</div>
+          </div>
+          <div>
+            <div>Disusun Oleh,</div>
+            <div>Head Bar &amp; Operasional</div>
+            <div class="mt-14 font-bold underline">Muhammad Zidan Ibrahim</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
+    // URL Google Apps Script Coffee Ngobadoel (tertanam permanen untuk semua perangkat)
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbynaDIdYNdUApV6iaTMjbZxlypCoJNIfItDa_Vsdq0EIClT6GHEFXRulYuti1LFvF8h9g/exec';
+
+    let allHistoryData = [];
+
+    function getScriptUrl() {
+      return localStorage.getItem('ngobadoel_dialing_script_url') || DEFAULT_SCRIPT_URL;
+    }
+
+    function toggleConfig() {
+      const box = document.getElementById('config-box');
+      box.classList.toggle('hidden');
+      document.getElementById('scriptUrlInput').value = getScriptUrl();
+    }
+
+    function saveScriptUrl() {
+      const val = document.getElementById('scriptUrlInput').value.trim();
+      if (val) {
+        localStorage.setItem('ngobadoel_dialing_script_url', val);
+      } else {
+        localStorage.removeItem('ngobadoel_dialing_script_url');
+      }
+      document.getElementById('config-box').classList.add('hidden');
+      showToast('URL Apps Script diperbarui. Memuat data dari Google Sheets...', 'success');
+      fetchHistoryFromSheet();
+    }
+
+    // Inisialisasi baris Shot 1 - 6
     const tbody = document.getElementById('shot-tbody');
     for (let i = 1; i <= 6; i++) {
       const tr = document.createElement('tr');
@@ -404,6 +582,13 @@
       return `${tgl} ${jam}`;
     }
 
+    function getCurrentMonthKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
     function updateClock() {
       const dt = getFormattedDateTime();
       const clockEl = document.getElementById('live-clock');
@@ -440,7 +625,6 @@
       const needle = document.getElementById('gauge-dot');
       if (ratioNum) {
         const clamped = Math.max(1.0, Math.min(3.5, ratioNum));
-        needle.style.setProperty('--ratio-pos', '0px');
         needle.style.transform = `translateX(${Math.round(((clamped - 1.0) / 2.5) * 48)}px)`;
       } else {
         needle.style.transform = 'translateX(20px)';
@@ -459,6 +643,73 @@
       document.getElementById('r-notes').textContent = notes;
     }
 
+    function getCurrentPayload() {
+      const dose = document.getElementById('pDose').value.trim();
+      const yieldVal = document.getElementById('pYield').value.trim();
+      const ratioNum = calcRatioValue(dose, yieldVal);
+      return {
+        bulan: getCurrentMonthKey(),
+        shift: document.getElementById('shift').value,
+        barista: (document.getElementById('barista').value.trim() || '-').toUpperCase(),
+        beans: document.getElementById('beans').value.trim() || '-',
+        roastDate: document.getElementById('roastDate').value.trim() || '-',
+        profil: document.getElementById('profil').value,
+        grinder: document.getElementById('grinder').value.trim() || '-',
+        machine: document.getElementById('machine').value.trim() || '-',
+        grind: document.getElementById('pGrind').value.trim() || '-',
+        dose: dose || '-',
+        yieldVal: yieldVal || '-',
+        ratio: ratioNum ? `1 : ${ratioNum.toFixed(1)}` : '-',
+        time: document.getElementById('pTime').value.trim() || '-',
+        notes: document.getElementById('pNotes').value.trim() || '-'
+      };
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('save-toast');
+      el.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200',
+                          'bg-amber-50', 'text-amber-800', 'border-amber-200',
+                          'bg-red-50', 'text-red-800', 'border-red-200', 'border');
+      el.classList.add('border');
+      if (type === 'success') {
+        el.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      } else if (type === 'error') {
+        el.classList.add('bg-red-50', 'text-red-800', 'border-red-200');
+      } else {
+        el.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      }
+      el.textContent = msg;
+    }
+
+    async function pushToGoogleSheet(payload) {
+      const url = getScriptUrl();
+      if (!url) {
+        showToast('URL Apps Script belum diisi.', 'error');
+        return false;
+      }
+
+      try {
+        showToast('Menyimpan data kalibrasi ke Google Sheets...', 'info');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          showToast(`Tersimpan ke Google Sheets (${result.id})!`, 'success');
+          fetchHistoryFromSheet();
+          return true;
+        } else {
+          showToast('Gagal menyimpan ke Sheets: ' + (result.message || 'Unknown error'), 'error');
+          return false;
+        }
+      } catch (err) {
+        showToast('Koneksi ke Google Sheets gagal. Periksa jaringan internet atau deployment Apps Script.', 'error');
+        return false;
+      }
+    }
+
     function padLine(left, right, width = 32) {
       const l = String(left);
       const r = String(right);
@@ -466,41 +717,28 @@
       return l + ' '.repeat(spaces) + r;
     }
 
-    function printViaRawBT() {
-      const dt = getFormattedDateTime();
-      const shift = document.getElementById('shift').value;
-      const barista = (document.getElementById('barista').value.trim() || '-').toUpperCase();
-      const beans = (document.getElementById('beans').value.trim() || '-').toUpperCase();
-      const grinder = (document.getElementById('grinder').value.trim() || '-').toUpperCase();
-      const profil = document.getElementById('profil').value;
-      const grind = document.getElementById('pGrind').value.trim() || '-';
-      const dose = document.getElementById('pDose').value.trim();
-      const yieldVal = document.getElementById('pYield').value.trim();
-      const ratioNum = calcRatioValue(dose, yieldVal);
-      const ratioText = ratioNum ? `1 : ${ratioNum.toFixed(1)}` : '-';
-      const time = document.getElementById('pTime').value.trim();
-      const notes = document.getElementById('pNotes').value.trim() || '-';
-
+    function triggerRawBT(dataObj, customDateTime = null) {
+      const dt = customDateTime || getFormattedDateTime();
       const line = '--------------------------------';
       const receiptText = [
         '       COFFEE NGOBADOEL',
         '       -KOPINYA NYANYI-',
         `          ${dt}`,
         line,
-        padLine('SHIFT', shift),
-        padLine('BARISTA', barista),
-        padLine('BEANS', beans),
-        padLine('PROFIL', profil),
-        padLine('GRINDER', grinder),
+        padLine('SHIFT', dataObj.shift || '-'),
+        padLine('BARISTA', (dataObj.barista || '-').toUpperCase()),
+        padLine('BEANS', (dataObj.beans || '-').toUpperCase()),
+        padLine('PROFIL', dataObj.profil || 'ESPRESSO'),
+        padLine('GRINDER', (dataObj.grinder || '-').toUpperCase()),
         line,
-        padLine('GRIND', grind),
-        padLine('DOSE', dose ? `${dose} g` : '-'),
-        padLine('YIELD', yieldVal ? `${yieldVal} g` : '-'),
-        padLine('RATIO', ratioText),
-        padLine('TIME', time ? `${time} s` : '-'),
+        padLine('GRIND', dataObj.grind || '-'),
+        padLine('DOSE', dataObj.dose && dataObj.dose !== '-' ? `${dataObj.dose} g` : '-'),
+        padLine('YIELD', dataObj.yieldVal && dataObj.yieldVal !== '-' ? `${dataObj.yieldVal} g` : '-'),
+        padLine('RATIO', dataObj.ratio || '-'),
+        padLine('TIME', dataObj.time && dataObj.time !== '-' ? `${dataObj.time} s` : '-'),
         line,
         'FLAVOR / NOTES:',
-        notes,
+        dataObj.notes || '-',
         line,
         '     [ ACTIVE BAR RECIPE ]',
         'Keep your next brew in Coffee Book.',
@@ -511,9 +749,201 @@
       window.location.href = `rawbt:base64,${base64Data}`;
     }
 
+    async function saveAndPrintRawBT() {
+      const payload = getCurrentPayload();
+      await pushToGoogleSheet(payload);
+      triggerRawBT(payload);
+    }
+
+    async function saveToSheetOnly() {
+      const payload = getCurrentPayload();
+      await pushToGoogleSheet(payload);
+    }
+
+    async function fetchHistoryFromSheet() {
+      const url = getScriptUrl();
+      const badge = document.getElementById('sync-badge');
+      const summary = document.getElementById('history-summary');
+
+      try {
+        badge.textContent = 'Menyinkronkan...';
+        summary.textContent = 'Mengambil riwayat dari Google Sheets...';
+        const res = await fetch(url);
+        const data = await res.json();
+        allHistoryData = Array.isArray(data) ? data : [];
+        badge.textContent = `Sheets Terhubung (${allHistoryData.length})`;
+        renderHistory();
+      } catch (err) {
+        badge.textContent = 'Gagal Muat Sheet';
+        summary.textContent = 'Gagal mengambil data dari Google Sheets. Coba klik Refresh Sheet.';
+      }
+    }
+
+    function formatMonthIndonesian(ym) {
+      if (!ym || !ym.includes('-')) return ym || '-';
+      const [y, m] = ym.split('-');
+      const bulanNames = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      const idx = parseInt(m, 10) - 1;
+      return `${bulanNames[idx] || m} ${y}`;
+    }
+
+    function renderHistory() {
+      const selectedMonth = document.getElementById('filterMonth').value;
+      const selectedShift = document.getElementById('filterShift').value;
+      const cardsEl = document.getElementById('history-cards');
+      const tbodyEl = document.getElementById('history-tbody');
+      const summaryEl = document.getElementById('history-summary');
+      const badgeEl = document.getElementById('history-month-badge');
+
+      const monthLabel = formatMonthIndonesian(selectedMonth);
+      badgeEl.textContent = monthLabel;
+      document.getElementById('print-month-label').textContent = monthLabel;
+
+      const filtered = allHistoryData.filter(item => {
+        const itemMonth = (item.Bulan || (item.Timestamp ? item.Timestamp.slice(0, 7) : '')).trim();
+        const matchMonth = !selectedMonth || itemMonth === selectedMonth;
+        const matchShift = selectedShift === 'ALL' || (item.Shift || '').toUpperCase() === selectedShift;
+        return matchMonth && matchShift;
+      });
+
+      summaryEl.textContent = `Menampilkan ${filtered.length} sesi kalibrasi pada ${monthLabel}`;
+
+      if (filtered.length === 0) {
+        cardsEl.innerHTML = `<div class="text-xs text-stone-500 bg-stone-50 border border-stone-200 rounded-xl p-4 text-center">Belum ada catatan dialing-in untuk periode ${monthLabel}.</div>`;
+        tbodyEl.innerHTML = `<tr><td colspan="8" class="py-4 px-3 text-center text-stone-500 border border-stone-300">Belum ada catatan dialing-in untuk periode ${monthLabel}.</td></tr>`;
+        return;
+      }
+
+      // Render Kartu Mobile
+      cardsEl.innerHTML = filtered.map((row, idx) => `
+        <div class="border border-stone-200 rounded-xl p-3.5 bg-stone-50/70 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-mono text-stone-500 block">${row.Timestamp || '-'}</span>
+              <span class="text-sm font-bold text-stone-900">${row.Beans || '-'}</span>
+            </div>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-stone-900 text-amber-300">
+              ${row.Shift || '-'} • ${row.Barista || '-'}
+            </span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center bg-white border border-stone-200 rounded-lg py-1.5 px-1 text-xs">
+            <div><span class="text-[10px] text-stone-400 block">Grind</span><b>${row.Grind || '-'}</b></div>
+            <div><span class="text-[10px] text-stone-400 block">Dose/Yield</span><b>${row.Dose || '-'}g / ${row.Yield || '-'}g</b></div>
+            <div><span class="text-[10px] text-stone-400 block">Ratio</span><b>${row.Ratio || '-'}</b></div>
+            <div><span class="text-[10px] text-stone-400 block">Time</span><b>${row.Time || '-'}s</b></div>
+          </div>
+          <p class="text-xs text-stone-600"><span class="font-semibold">Notes:</span> ${row.Notes || '-'}</p>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="reprintHistoryItem(${idx}, '${selectedMonth}', '${selectedShift}')"
+              class="flex-1 bg-stone-900 text-white text-xs font-semibold py-2 rounded-lg">
+              Cetak Ulang Struk
+            </button>
+            <button type="button" onclick="loadHistoryToForm(${idx}, '${selectedMonth}', '${selectedShift}')"
+              class="flex-1 bg-stone-200 text-stone-900 text-xs font-semibold py-2 rounded-lg">
+              Muat ke Form
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Render Tabel Desktop & Print Laporan Bulanan
+      tbodyEl.innerHTML = filtered.map((row, idx) => `
+        <tr class="border-b border-stone-300">
+          <td class="py-2 px-2 border border-stone-300 font-mono whitespace-nowrap">${row.Timestamp || '-'}</td>
+          <td class="py-2 px-2 border border-stone-300"><b>${row.Shift || '-'}</b><br/>${row.Barista || '-'}</td>
+          <td class="py-2 px-2 border border-stone-300"><b>${row.Beans || '-'}</b><br/><span class="text-[11px] text-stone-600">${row.Profil || '-'} (${row.Grinder || '-'})</span></td>
+          <td class="py-2 px-2 border border-stone-300 text-center font-bold">${row.Grind || '-'}</td>
+          <td class="py-2 px-2 border border-stone-300 text-center">${row.Dose || '-'}g / ${row.Yield || '-'}g</td>
+          <td class="py-2 px-2 border border-stone-300 text-center"><b>${row.Ratio || '-'}</b><br/>${row.Time || '-'} s</td>
+          <td class="py-2 px-2 border border-stone-300">${row.Notes || '-'}</td>
+          <td class="py-2 px-2 border border-stone-300 text-center no-print-monthly space-y-1">
+            <button type="button" onclick="reprintHistoryItem(${idx}, '${selectedMonth}', '${selectedShift}')"
+              class="block w-full bg-stone-900 text-white text-[11px] font-semibold px-2 py-1 rounded">
+              Struk
+            </button>
+            <button type="button" onclick="loadHistoryToForm(${idx}, '${selectedMonth}', '${selectedShift}')"
+              class="block w-full bg-stone-200 text-stone-900 text-[11px] font-semibold px-2 py-1 rounded">
+              Muat
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getFilteredItem(idx, selectedMonth, selectedShift) {
+      const filtered = allHistoryData.filter(item => {
+        const itemMonth = (item.Bulan || (item.Timestamp ? item.Timestamp.slice(0, 7) : '')).trim();
+        const matchMonth = !selectedMonth || itemMonth === selectedMonth;
+        const matchShift = selectedShift === 'ALL' || (item.Shift || '').toUpperCase() === selectedShift;
+        return matchMonth && matchShift;
+      });
+      return filtered[idx];
+    }
+
+    function loadHistoryToForm(idx, selectedMonth, selectedShift) {
+      const row = getFilteredItem(idx, selectedMonth, selectedShift);
+      if (!row) return;
+
+      document.getElementById('shift').value = row.Shift || 'OPENING';
+      document.getElementById('barista').value = row.Barista || '';
+      document.getElementById('beans').value = row.Beans || '';
+      document.getElementById('roastDate').value = row.Roast_Date || '';
+      document.getElementById('profil').value = row.Profil || 'ESPRESSO';
+      document.getElementById('grinder').value = row.Grinder || '';
+      document.getElementById('machine').value = row.Machine || '';
+      document.getElementById('pGrind').value = row.Grind || '';
+      document.getElementById('pDose').value = row.Dose !== '-' ? row.Dose : '';
+      document.getElementById('pYield').value = row.Yield !== '-' ? row.Yield : '';
+      document.getElementById('pTime').value = row.Time !== '-' ? row.Time : '';
+      document.getElementById('pNotes').value = row.Notes !== '-' ? row.Notes : '';
+
+      syncPreview();
+      document.getElementById('cetak-struk').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function reprintHistoryItem(idx, selectedMonth, selectedShift) {
+      const row = getFilteredItem(idx, selectedMonth, selectedShift);
+      if (!row) return;
+
+      loadHistoryToForm(idx, selectedMonth, selectedShift);
+      triggerRawBT({
+        shift: row.Shift,
+        barista: row.Barista,
+        beans: row.Beans,
+        profil: row.Profil,
+        grinder: row.Grinder,
+        grind: row.Grind,
+        dose: row.Dose,
+        yieldVal: row.Yield,
+        ratio: row.Ratio,
+        time: row.Time,
+        notes: row.Notes
+      }, row.Timestamp);
+    }
+
+    function printTicket58mm() {
+      document.body.classList.remove('print-monthly');
+      document.getElementById('dynamic-page-style').innerHTML = '@page { size: 58mm auto; margin: 0; }';
+      window.print();
+    }
+
+    function printMonthlyReport() {
+      document.body.classList.add('print-monthly');
+      document.getElementById('dynamic-page-style').innerHTML = '@page { size: A4 portrait; margin: 12mm; }';
+      window.print();
+    }
+
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('print-monthly');
+      document.getElementById('dynamic-page-style').innerHTML = '@page { size: 58mm auto; margin: 0; }';
+    });
+
     function resetAll() {
       document.querySelectorAll('input, textarea').forEach(el => {
-        if (!el.readOnly) el.value = '';
+        if (!el.readOnly && el.type !== 'month' && el.id !== 'scriptUrlInput') el.value = '';
       });
       syncPreview();
     }
@@ -532,15 +962,18 @@
           popupObserver.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -20px 0px' });
+    }, { threshold: 0.1, rootMargin: '0px 0px -20px 0px' });
 
     document.querySelectorAll('.scroll-popup').forEach((el) => {
       popupObserver.observe(el);
     });
 
+    // Init saat halaman dimuat
+    document.getElementById('filterMonth').value = getCurrentMonthKey();
     setInterval(updateClock, 1000);
     updateClock();
     syncPreview();
+    fetchHistoryFromSheet();
   </script>
 </body>
 </html>
